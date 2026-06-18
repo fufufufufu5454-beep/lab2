@@ -1,0 +1,106 @@
+class Vehicle:
+    def __init__(self, brand: str, speed: int):
+        self.brand = brand
+        self.speed = speed
+
+    def move(self):
+        return f"{self.brand} рухається зі швидкістю {self.speed} км/год"
+
+    def fuel_type(self):
+        return "невідоме паливо"
+
+    def __str__(self):
+        return f"Транспорт: {self.brand}, макс. швидкість: {self.speed} км/год"
+
+    def __repr__(self):
+        return f"Vehicle(brand={self.brand!r}, speed={self.speed})"
+
+
+class Car(Vehicle):
+    def __init__(self, brand: str, speed: int, doors: int):
+        super().__init__(brand, speed)
+        self.doors = doors
+
+    def move(self):
+        return f"Автомобіль {self.brand} їде по дорозі ({self.doors} дверей)"
+
+    def fuel_type(self):
+        return "бензин/дизель"
+
+    def __str__(self):
+        return f"Авто: {self.brand}, швидкість: {self.speed}, дверей: {self.doors}"
+
+
+class ElectricCar(Vehicle):
+    def __init__(self, brand: str, speed: int, battery_kwh: float):
+        super().__init__(brand, speed)
+        self.battery_kwh = battery_kwh
+
+    def move(self):
+        return f"Електромобіль {self.brand} безшумно їде (батарея {self.battery_kwh} кВт·год)"
+
+    def fuel_type(self):
+        return "електрика"
+
+    def charge_status(self):
+        return f"Батарея: {self.battery_kwh} кВт·год"
+
+    def __str__(self):
+        return f"Електро: {self.brand}, батарея: {self.battery_kwh} кВт·год"
+
+
+class Bicycle(Vehicle):
+    def __init__(self, brand: str, speed: int, gears: int):
+        super().__init__(brand, speed)
+        self.gears = gears
+
+    def move(self):
+        return f"Велосипед {self.brand} їде на {self.gears}-й передачі"
+
+    def fuel_type(self):
+        return "м'язова сила"
+
+    def __str__(self):
+        return f"Велосипед: {self.brand}, передач: {self.gears}"
+
+
+class Boat(Vehicle):
+    def __init__(self, brand: str, speed: int, engine_hp: int):
+        super().__init__(brand, speed)
+        self.engine_hp = engine_hp
+
+    def move(self):
+        return f"Човен {self.brand} пливе ({self.engine_hp} к.с.)"
+
+    def fuel_type(self):
+        return "морське паливо"
+
+    def __str__(self):
+        return f"Човен: {self.brand}, двигун: {self.engine_hp} к.с."
+
+
+# ---- ДЕМОНСТРАЦІЯ ----
+if __name__ == "__main__":
+    vehicles = [
+        Car("Toyota", 180, 4),
+        ElectricCar("Tesla", 250, 100.0),
+        Bicycle("Trek", 30, 21),
+        Boat("Yamaha", 80, 150),
+    ]
+
+    print("=== Поліморфний обхід (move) ===")
+    for v in vehicles:
+        print(v.move())
+        print(f"  Паливо: {v.fuel_type()}")
+
+    print("\n=== __str__ для кожного ===")
+    for v in vehicles:
+        print(str(v))
+
+    print("\n=== isinstance / issubclass ===")
+    for v in vehicles:
+        print(f"{v.brand}: isinstance(Vehicle)={isinstance(v, Vehicle)}, "
+              f"isinstance(Car)={isinstance(v, Car)}")
+
+    print(f"\nissubclass(ElectricCar, Vehicle) = {issubclass(ElectricCar, Vehicle)}")
+    print(f"issubclass(Car, Bicycle) = {issubclass(Car, Bicycle)}")

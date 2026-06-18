@@ -1,0 +1,122 @@
+from abc import ABC, abstractmethod
+
+
+# ---- Компоненти (композиція) ----
+class Logger:
+    def __init__(self):
+        self._logs = []
+
+    def log(self, message: str):
+        self._logs.append(message)
+        print(f"  [LOG] {message}")
+
+    def get_logs(self):
+        return self._logs.copy()
+
+
+class FeeCalculator:
+    def calculate(self, amount: float, rate: float) -> float:
+        return round(amount * rate, 2)
+
+
+# ---- Абстрактний базовий клас ----
+class PaymentProcessor(ABC):
+    def __init__(self, name: str):
+        self.name = name
+        self._logger = Logger()           # has-a Logger
+        self._fee_calc = FeeCalculator()  # has-a FeeCalculator
+
+    @abstractmethod
+    def process(self, amount: float) -> str:
+        pass
+
+    @abstractmethod
+    def validate(self, amount: float) -> bool:
+        pass
+
+    @property
+    @abstractmethod
+    def fee_rate(self) -> float:
+        pass
+
+    def get_fee(self, amount: float) -> float:
+        """Конкретний метод — доступний усім підкласам"""
+        return self._fee_calc.calculate(amount, self.fee_rate)
+
+    def __str__(self):
+        return f"{self.__class__.__name__}(name={self.name})"
+
+
+# ---- Конкретні підкласи ----
+class CreditCardProcessor(PaymentProcessor):
+    def __init__(self, name: str, card_limit: float):
+        super().__init__(name)
+        self.card_limit = card_limit
+
+    @property
+    def fee_rate(self) -> float:
+        return 0.02  # 2%
+
+    def validate(self, amount: float) -> bool:
+        return 0 < amount <= self.card_limit
+
+    def process(self, amount: float) -> str:
+        if not self.validate(amount):
+            msg = f"Відхилено: {amount} перевищує ліміт {self.card_limit}"
+            self._logger.log(msg)
+            return msg
+        fee = self.get_fee(amount)
+        msg = f"Кредитна карта: сплачено {amount} + комісія {fee}"
+        self._logger.log(msg)
+        return msg
+
+
+class CryptoProcessor(PaymentProcessor):
+    def __init__(self, name: str, wallet: str):
+        super().__init__(name)
+        self.wallet = wallet
+
+    @property
+    def fee_rate(self) -> float:
+        return 0.005  # 0.5%
+
+    def validate(self, amount: float) -> bool:
+        return amount > 0
+
+    def process(self, amount: float) -> str:
+        if not self.validate(amount):
+            return "Відхилено: некоректна сума"
+        fee = self.get_fee(amount)
+        msg = f"Крипто ({self.wallet}): переказ {amount}, мережева комісія {fee}"
+        self._logger.log(msg)
+        return msg
+
+
+# ---- ДЕМОНСТРАЦІЯ ----
+if __name__ == "__main__":
+    print("=== Спроба створити абстрактний клас ===")
+    try:
+        p = PaymentProcessor("test")
+    except TypeError as e:
+        print(f"  TypeError: {e}")
+
+    print("\n=== Робота конкретних підкласів ===")
+    processors = [
+        CreditCardProcessor("Visa Gold", card_limit=5000),
+        CryptoProcessor("BTC Wallet", wallet="1A2B3C"),
+    ]
+
+    for proc in processors:
+        print(f"\n{proc}")
+        print(proc.process(1000))
+        print(proc.process(99999))
+
+    print("\n=== Поліморфний виклик process() ===")
+    for proc in processors:
+        print(f"  {proc.name}: {proc.process(500)}")
+
+    print("\n=== is-a / has-a ===")
+    cc = processors[0]
+    print(f"CreditCardProcessor is-a PaymentProcessor: {isinstance(cc, PaymentProcessor)}")
+    print(f"CreditCardProcessor has-a Logger: {hasattr(cc, '_logger')}")
+    print(f"CreditCardProcessor has-a FeeCalculator: {hasattr(cc, '_fee_calc')}")

@@ -1,0 +1,91 @@
+import math
+
+class Vector:
+    def __init__(self, x: float, y: float, z: float = 0.0):
+        self.x = x
+        self.y = y
+        self.z = z
+
+    # --- Представлення ---
+    def __str__(self):
+        return f"Vector({self.x}, {self.y}, {self.z})"
+
+    def __repr__(self):
+        return f"Vector(x={self.x!r}, y={self.y!r}, z={self.z!r})"
+
+    # --- Арифметика ---
+    def __add__(self, other):
+        return Vector(self.x + other.x, self.y + other.y, self.z + other.z)
+
+    def __sub__(self, other):
+        return Vector(self.x - other.x, self.y - other.y, self.z - other.z)
+
+    def __mul__(self, scalar):
+        if isinstance(scalar, (int, float)):
+            return Vector(self.x * scalar, self.y * scalar, self.z * scalar)
+        # скалярний добуток
+        return self.x * scalar.x + self.y * scalar.y + self.z * scalar.z
+
+    def __rmul__(self, scalar):
+        return self.__mul__(scalar)
+
+    # --- Порівняння ---
+    def __eq__(self, other):
+        return (self.x == other.x and self.y == other.y and self.z == other.z)
+
+    def __lt__(self, other):
+        return abs(self) < abs(other)
+
+    # --- Контейнер/виклик ---
+    def __abs__(self):
+        return math.sqrt(self.x**2 + self.y**2 + self.z**2)
+
+    def __len__(self):
+        return 3  # вимірність вектора
+
+    def __getitem__(self, index):
+        return (self.x, self.y, self.z)[index]
+
+
+# ---- ДЕМОНСТРАЦІЯ ----
+if __name__ == "__main__":
+    v1 = Vector(1, 2, 3)
+    v2 = Vector(4, 5, 6)
+
+    print("=== Представлення ===")
+    print(f"str:  {str(v1)}")
+    print(f"repr: {repr(v1)}")
+
+    print("\n=== Арифметика ===")
+    print(f"v1 + v2 = {v1 + v2}")
+    print(f"v1 - v2 = {v1 - v2}")
+    print(f"v1 * 3  = {v1 * 3}")
+    print(f"3 * v1  = {3 * v1}")
+
+    print("\n=== Порівняння ===")
+    print(f"v1 == v2: {v1 == v2}")
+    print(f"v1 == Vector(1,2,3): {v1 == Vector(1,2,3)}")
+    print(f"v1 < v2: {v1 < v2}")
+
+    print("\n=== Контейнер/виклик ===")
+    print(f"abs(v1) = {abs(v1):.4f}")
+    print(f"len(v1) = {len(v1)}")
+    print(f"v1[0]   = {v1[0]}")
+
+    print("\n=== Таблиця магічних методів ===")
+    print(f"{'Метод':<12} {'Оператор':<10} {'Приклад'}")
+    print("-" * 45)
+    rows = [
+        ("__str__",    "str()",    str(v1)),
+        ("__repr__",   "repr()",   repr(v1)),
+        ("__add__",    "v1 + v2",  str(v1 + v2)),
+        ("__sub__",    "v1 - v2",  str(v1 - v2)),
+        ("__mul__",    "v1 * 3",   str(v1 * 3)),
+        ("__eq__",     "v1 == v2", str(v1 == v2)),
+        ("__lt__",     "v1 < v2",  str(v1 < v2)),
+        ("__abs__",    "abs(v1)",  f"{abs(v1):.4f}"),
+        ("__len__",    "len(v1)",  str(len(v1))),
+        ("__getitem__","v1[0]",    str(v1[0])),
+    ]
+    for method, op, result in rows:
+        print(f"{method:<12} {op:<10} {result}")

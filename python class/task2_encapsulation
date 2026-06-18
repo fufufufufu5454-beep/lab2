@@ -1,0 +1,81 @@
+class BankAccount:
+    def __init__(self, owner: str, balance: float, currency: str = "UAH"):
+        self.owner = owner
+        self._currency = currency       # захищений атрибут
+        self.__balance = 0.0            # приватний атрибут
+        self.balance = balance          # через setter з валідацією
+        self.__transactions = []
+
+    @property
+    def balance(self):
+        return self.__balance
+
+    @balance.setter
+    def balance(self, value):
+        if not isinstance(value, (int, float)):
+            raise TypeError(f"Баланс має бути числом, отримано: {type(value).__name__}")
+        if value < 0:
+            raise ValueError(f"Баланс не може бути від'ємним: {value}")
+        if value > 1_000_000:
+            raise ValueError(f"Перевищено максимальний ліміт рахунку: {value}")
+        self.__balance = float(value)
+
+    @property
+    def account_summary(self):
+        """Read-only обчислювана властивість"""
+        status = "активний" if self.__balance > 0 else "нульовий"
+        return (f"Власник: {self.owner} | "
+                f"Баланс: {self.__balance:.2f} {self._currency} | "
+                f"Статус: {status} | "
+                f"Операцій: {len(self.__transactions)}")
+
+    def deposit(self, amount: float):
+        if not isinstance(amount, (int, float)):
+            raise TypeError("Сума поповнення має бути числом")
+        if amount <= 0:
+            raise ValueError("Сума поповнення має бути більше нуля")
+        self.__balance += amount
+        self.__transactions.append(f"+{amount}")
+
+    def withdraw(self, amount: float):
+        if not isinstance(amount, (int, float)):
+            raise TypeError("Сума зняття має бути числом")
+        if amount <= 0:
+            raise ValueError("Сума зняття має бути більше нуля")
+        if amount > self.__balance:
+            raise ValueError(f"Недостатньо коштів: маєте {self.__balance}, намагаєтесь зняти {amount}")
+        self.__balance -= amount
+        self.__transactions.append(f"-{amount}")
+
+    def __str__(self):
+        return f"BankAccount({self.owner}, {self.__balance:.2f} {self._currency})"
+
+
+# ---- ДЕМОНСТРАЦІЯ ----
+if __name__ == "__main__":
+    print("=== Створення рахунку ===")
+    acc = BankAccount("Іван Петренко", 1000.0)
+    print(acc)
+
+    print("\n=== Поповнення та зняття ===")
+    acc.deposit(500)
+    acc.withdraw(200)
+    print(f"Баланс після операцій: {acc.balance}")
+
+    print("\n=== Обчислювана властивість ===")
+    print(acc.account_summary)
+
+    print("\n=== Перехоплення некоректних значень ===")
+    for bad_value in [-500, "сто", 2_000_000]:
+        try:
+            acc.balance = bad_value
+        except (ValueError, TypeError) as e:
+            print(f"  Помилка для {bad_value!r}: {e}")
+
+    print("\n=== Прямий доступ до __balance (name mangling) ===")
+    try:
+        print(acc.__balance)
+    except AttributeError as e:
+        print(f"  AttributeError: {e}")
+
+    print(f"  Через name mangling: {acc._BankAccount__balance}")

@@ -1,0 +1,104 @@
+from abc import ABC, abstractmethod
+
+
+# ---- Інтерфейси паттерну Observer ----
+class EventSubscriber(ABC):
+    @abstractmethod
+    def update(self, event: str, data: dict):
+        pass
+
+
+class EventPublisher:
+    def __init__(self):
+        self._subscribers: dict[str, list[EventSubscriber]] = {}
+
+    def subscribe(self, event: str, subscriber: EventSubscriber):
+        self._subscribers.setdefault(event, []).append(subscriber)
+        print(f"  [+] {subscriber.__class__.__name__} підписався на '{event}'")
+
+    def unsubscribe(self, event: str, subscriber: EventSubscriber):
+        if event in self._subscribers:
+            self._subscribers[event].remove(subscriber)
+
+    def notify(self, event: str, data: dict):
+        for sub in self._subscribers.get(event, []):
+            sub.update(event, data)
+
+
+# ---- Конкретні підписники ----
+class EmailNotifier(EventSubscriber):
+    def __init__(self, email: str):
+        self.email = email
+
+    def update(self, event: str, data: dict):
+        print(f"  📧 Email до {self.email}: подія '{event}' → {data}")
+
+
+class SMSNotifier(EventSubscriber):
+    def __init__(self, phone: str):
+        self.phone = phone
+
+    def update(self, event: str, data: dict):
+        print(f"  📱 SMS на {self.phone}: {event} — {data.get('message', '')}")
+
+
+class AuditLogger(EventSubscriber):
+    def __init__(self):
+        self.history = []
+
+    def update(self, event: str, data: dict):
+        entry = f"AUDIT: {event} | {data}"
+        self.history.append(entry)
+        print(f"  📋 {entry}")
+
+
+# ---- Видавець (конкретна система) ----
+class OrderSystem(EventPublisher):
+    def __init__(self):
+        super().__init__()
+        self._orders = []
+
+    def place_order(self, item: str, amount: float):
+        order = {"item": item, "amount": amount, "message": f"Замовлення: {item}"}
+        self._orders.append(order)
+        self.notify("order_placed", order)
+
+    def cancel_order(self, item: str):
+        data = {"item": item, "message": f"Скасовано: {item}"}
+        self.notify("order_cancelled", data)
+
+
+# ---- ДЕМОНСТРАЦІЯ ----
+if __name__ == "__main__":
+    system = OrderSystem()
+
+    email = EmailNotifier("user@example.com")
+    sms   = SMSNotifier("+380991234567")
+    audit = AuditLogger()
+
+    print("=== Підписка ===")
+    system.subscribe("order_placed",    email)
+    system.subscribe("order_placed",    sms)
+    system.subscribe("order_placed",    audit)
+    system.subscribe("order_cancelled", email)
+    system.subscribe("order_cancelled", audit)
+
+    print("\n=== Розміщення замовлення ===")
+    system.place_order("Ноутбук", 35000)
+
+    print("\n=== Скасування замовлення ===")
+    system.cancel_order("Ноутбук")
+
+    print("\n=== Розширюваність: новий підписник без змін існуючого коду ===")
+
+    class PushNotifier(EventSubscriber):
+        def update(self, event: str, data: dict):
+            print(f"  🔔 Push: {event} → {data.get('item')}")
+
+    push = PushNotifier()
+    system.subscribe("order_placed", push)
+    system.place_order("Телефон", 15000)
+
+    print("\n=== Журнал аудиту ===")
+    for entry in audit.history:
+        print(f"  {entry}")
